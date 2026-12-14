@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#45bbff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png">
+<link rel="icon" href="%BASE_URL%icon-192.png">
+<title>Fun Fart Flyer</title>
+</head>
+<body>
+<main>
+<canvas id="game" aria-label="Fun Fart Flyer. Tap or press space to fly."></canvas>
+<div id="hud">
+<button id="mute" class="round" aria-label="Mute"></button>
+<strong id="points" hidden>0</strong>
+<button class="round" id="pause" aria-label="Pause" hidden>Ⅱ</button>
+</div>
+<section id="home">
+<button class="go" id="start"><span class="play"></span>Tap to start</button>
+<div class="row">
+<button id="faces"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffda59"/><path d="M8 9v1m8-1v1m-8 4q4 5 8 0"/></svg>My faces</button>
+<button id="scores"><svg viewBox="0 0 24 24"><path fill="#ffda59" d="M6 3h12v6q0 6-6 6T6 9ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v5m-5 1h10"/></svg>Top scores</button>
+</div>
+<small id="hint" hidden>Sound off? Check your silent switch.</small>
+</section>
+<div id="ready" hidden>Tap to fart &amp; fly!<small>Grab beans and dodge the spray</small></div>
+<section class="panel" id="paused" hidden><h1>Paused</h1><button class="go" id="resume">Resume</button><button class="back">Home</button></section>
+<section class="panel" id="leaderboard" hidden>
+<h1 id="result">Top scores</h1>
+<div id="final"></div>
+<strong id="best"></strong>
+<button class="go" id="again">Play again</button>
+<h2 id="top">Top 10</h2>
+<ol id="list"></ol>
+<div class="row"><button class="back">Home</button><button class="link" id="clear">Clear scores</button></div>
+</section>
+<section class="panel" id="picker" hidden>
+<h1>My faces</h1>
+<p>Your photos stay on this phone.<br>Only you choose who flies!</p>
+<div id="grid"></div>
+<div class="row"><button id="selfie">Selfie</button><button id="gallery">Gallery</button></div>
+<input hidden type="file" accept="image/*" capture="user" id="camera">
+<input hidden type="file" accept="image/*" id="photo">
+<button id="remove" class="link">Delete selected face</button>
+<button class="go back">Done</button>
+</section>
+<section class="panel" id="editor" hidden>
+<h1>Line up your face</h1>
+<p>Drag to move. Pinch or slide to zoom.</p>
+<canvas width="512" height="512" id="crop"></canvas>
+<input id="zoom" aria-label="Zoom" type="range" min="1" max="6" step=".01" value="1">
+<input id="name" placeholder="Your nickname" aria-label="Nickname" maxlength="16" autocomplete="off">
+<div class="row"><button id="cancel">Cancel</button><button id="save" class="go">Save face</button></div>
+</section>
+<div id="debug" hidden><output></output><label><input type="checkbox" id="god">Invincible</label></div>
+<button id="update" hidden>New version available, tap to refresh</button>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
