@@ -1,4 +1,4 @@
-import {type Pen,star,ink,stroke,label} from './paint'
+import {type Pen,box,shape,oval,star,ink,stroke,label} from './paint'
 import {drawSky,drawGround,drawWater,drawPaper,drawBean,drawToilet} from './scene'
 import {drawFlyer,drawPuff} from './flyer'
 import {config as c} from '../game/config'
@@ -60,8 +60,48 @@ export function burst(y:number,t:number){
 export function reward(award:Award,t:number){
   rewards.push({...award,born:t})
 }
+function drawPoop(p:Pen,drop:Run['drops'][number],t:number){
+  p.save()
+  p.translate(drop.x,drop.y)
+  const angle=Math.atan2(drop.vy,drop.vx)
+  p.rotate(angle)
+  for(const y of [-10,0,10]) box(p,y===0?-60:-45,y,33,3,2,'#fff3aeaa')
+  p.rotate(-angle+.2*Math.sin(t*7+drop.x*.01))
+  shape(p,'M-18 0 Q-21 -9 -10 -11 Q-11 -17 -2 -19 Q3 -20 0 -26 Q14 -23 12 -13 Q23 -10 18 0 Q31 14 14 18 H-15 Q-31 14 -18 0Z','#a65a35',3)
+  shape(p,'M-20 8 Q0 16 21 7 Q23 16 12 16 H-14 Q-21 15 -20 8','#76394a')
+  stroke(p,'M-15 -6 Q-12 -9 -6 -9 M0 -15 L5 -17','#ffba75',3)
+  for(const x of [-9,9]){
+    oval(p,x,0,5,6,'white')
+    oval(p,x-1,1,2.7,3.6,ink)
+    oval(p,x-2,0,1,1,'white')
+    oval(p,x*1.6,7,3,1.8,'#ff9079')
+  }
+  stroke(p,'M-4 6 Q0 12 4 6',ink,2.5)
+  p.restore()
+}
+function drawShower(p:Pen,run:Run,t:number){
+  const tint=p.createLinearGradient(0,0,0,c.floor)
+  tint.addColorStop(0,'#5027b5bb')
+  tint.addColorStop(1,'#fd659458')
+  p.fillStyle=tint
+  p.fillRect(0,0,c.width,c.floor)
+  for(let i=0;i<20;i++){
+    const y=(i*113+t*285)%760
+    const x=420-((i*93+t*165)%470)
+    p.beginPath()
+    p.moveTo(x,y)
+    p.lineTo(x-10,y+18)
+    p.strokeStyle='#ffffff55'
+    p.lineWidth=2
+    p.stroke()
+  }
+  label(p,'POOP SHOWER',195,87,20,'#fff087',4)
+  label(p,run.dodged+' / '+c.showerCount,195,110,17,'white',4)
+  for(const drop of run.drops) drawPoop(p,drop,t)
+}
 export function drawRun(p:Pen,run:Run,t:number,photo:HTMLImageElement|null,strain:boolean,debug:boolean){
   drawSky(p,run.distance,t)
+  if(run.shower) drawShower(p,run,t)
   for(const g of run.gates){
     drawPaper(p,g,t)
     drawToilet(p,g.x)
@@ -82,6 +122,11 @@ export function drawRun(p:Pen,run:Run,t:number,photo:HTMLImageElement|null,strai
   p.lineWidth=1.6
   for(const g of run.gates){
     for(const b of boxes(g)) p.strokeRect(b.x,b.y,b.w,b.h)
+  }
+  for(const d of run.drops){
+    p.beginPath()
+    p.arc(d.x,d.y,c.dropRadius,0,Math.PI*2)
+    p.stroke()
   }
   for(const b of circles(run.y)){
     p.beginPath()
