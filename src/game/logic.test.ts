@@ -60,14 +60,14 @@ it('ramps for 50 points every 150 and stays bounded',()=>{
   }
   expect(difficulty(99999).speed).toBeLessThan(375)
 })
-it.each([58,59])('requires exactly 60 dodges after crossing from %i',score=>{
+it.each([58,59])('requires exactly 50 dodges after crossing from %i',score=>{
   const r=level()
   r.score=score
   tick(r)
   expect(r.shower).toBe(true)
   expect(r.gates).toHaveLength(0)
   for(let i=0;i<8000&&r.shower;i++) tick(r,true,()=>.5)
-  expect(r.score).toBe(score+2+60)
+  expect(r.score).toBe(score+2+50)
   expect(r.drops).toHaveLength(0)
   expect(r.gates).toHaveLength(1)
   tick(r,true)
@@ -81,4 +81,34 @@ it('hits a drop before giving dodge credit',()=>{
   tick(r)
   expect(r.dead).toBe(true)
   expect(r.score).toBe(0)
+})
+
+it('randomizes once per block and resets the timer and counter on repeat showers',()=>{
+  const r=level()
+  r.score=58
+  for(const [roll,target] of [[0,145],[.999,275],[.5,360]]){
+    tick(r,true,()=>roll)
+    expect(r.shower).toBe(true)
+    expect(r.nextDrop).toBe(0)
+    expect(r.dodged).toBe(0)
+    const start=r.score
+    for(let i=0;i<7000&&r.shower;i++) tick(r,true,()=>roll)
+    expect(r.score).toBe(start+50)
+    expect(r.nextShower).toBe(target)
+    expect(r.shower).toBe(false)
+    r.score=target-1
+    tick(r,true)
+    expect(r.shower).toBe(false)
+    Object.assign(r.gates[0],{x:c.x,center:r.y,offset:0,gold:true})
+  }
+})
+it('spaces drops by about 900 milliseconds',()=>{
+  const r=level()
+  r.score=58
+  tick(r,true)
+  tick(r,true)
+  for(let i=0;i<100;i++) tick(r,true)
+  expect(r.drops).toHaveLength(1)
+  for(let i=0;i<10;i++) tick(r,true)
+  expect(r.drops).toHaveLength(2)
 })

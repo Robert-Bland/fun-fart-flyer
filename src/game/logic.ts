@@ -2,7 +2,7 @@ import {config as c} from './config'
 
 export type Gate = {x:number, center:number, gap:number, gold:boolean, offset:number, taken:boolean, passed:boolean}
 type Drop={x:number,y:number,vx:number,vy:number,passed:boolean}
-export type Run = {drops:Drop[],shower:boolean,dodged:number,nextDrop:number,y:number, vy:number, score:number, distance:number, gates:Gate[], dead:boolean}
+export type Run = {drops:Drop[],nextShower:number,showerNumber:number,shower:boolean,dodged:number,nextDrop:number,y:number, vy:number, score:number, distance:number, gates:Gate[], dead:boolean}
 export type Box = {x:number,y:number,w:number,h:number}
 export function difficulty(score:number) {
   const fraction = Math.min(1, Math.max(0, score / c.capScore))
@@ -24,7 +24,7 @@ function spawn(x:number, previous:number, score:number, random:()=>number):Gate 
     taken:false,passed:false}
 }
 export function newRun(random=Math.random):Run {
-  return {drops:[],shower:false,dodged:0,nextDrop:0,y:c.startY,vy:0,score:0,distance:0,dead:false,gates:[spawn(c.firstX,c.startY,0,random)]}
+  return {drops:[],nextShower:c.showerAt,showerNumber:0,shower:false,dodged:0,nextDrop:0,y:c.startY,vy:0,score:0,distance:0,dead:false,gates:[spawn(c.firstX,c.startY,0,random)]}
 }
 export function flap(run:Run) {
   // Reset velocity so even a late rescue gets a full jump.
@@ -89,6 +89,10 @@ function countDodges(run:Run,awards:Award[],random:()=>number){
   run.drops=run.drops.filter(d=>d.x>-30 && d.y<c.floor+30)
   if(run.dodged===c.showerCount){
     run.shower=false
+    // Anchor each draw to its score block to prevent drift and back-to-back showers.
+    const centerScore=c.showerAt+run.showerNumber*c.showerEvery
+    const jitter=Math.floor(random()*(2*c.showerJitter+1))-c.showerJitter
+    run.nextShower=centerScore+jitter
     run.drops=[]
     const center=Math.max(c.minCenter,Math.min(c.maxCenter,run.y))
     run.gates=[spawn(c.firstX,center,run.score,random)]
@@ -124,8 +128,11 @@ export function tick(run:Run,invincible=false,random=Math.random):Award[] {
     }
   }
   for(const a of awards) run.score+=a.points
-  // Keep the full value of a bean that crosses 60 and still require 60 dodges.
-  if(run.score>=c.showerAt && run.dodged===0){
+  // Keep the full value of a bean that crosses 60 and still require a full shower.
+  if(run.score>=run.nextShower){
+    run.dodged=0
+    run.nextDrop=0
+    run.showerNumber++
     run.shower=true
     run.gates=[]
     return awards
