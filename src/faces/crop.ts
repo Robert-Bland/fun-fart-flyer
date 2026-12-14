@@ -8,6 +8,26 @@ const touches=new Map<number,Point>()
 let photo=new Image()
 let scale=1,x=0,y=0,base=1
 const size=canvas.width
+
+// Separate layers keep the guide out of both the saved crop and the photo pixels.
+const frame=document.createElement('div')
+frame.style.cssText='position:relative;margin:auto'
+canvas.before(frame)
+frame.append(canvas)
+const guide=document.createElement('div')
+guide.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:.65'
+guide.setAttribute('aria-hidden','true')
+guide.innerHTML=`<svg viewBox="0 0 44 44" style="width:100%;height:100%;stroke-width:.8;filter:drop-shadow(0 1px 2px #12204e)">
+  <g fill="none" stroke="white">
+    <ellipse cx="22" cy="22" rx="16.7" ry="20" stroke-dasharray="2 1.5"/>
+    <path d="M3 21H41 M22 5V38" opacity=".42" stroke-dasharray="1 1"/>
+    <path d="M7 21 Q13 15 19 21 Q13 27 7 21 M25 21 Q31 15 37 21 Q31 27 25 21" fill="#fff3"/>
+    <circle cx="13" cy="21" r="1.7"/><circle cx="31" cy="21" r="1.7"/>
+    <path d="M14 31 Q22 35 30 31 M19 27 Q22 29 25 27"/>
+  </g>
+</svg>`
+frame.append(guide)
+document.querySelector('#editor p')!.textContent='Match your eyes and smile to the guide. Drag to move, pinch or slide to zoom.'
 function redraw(){
   // Limit translation so even a very wide photo always covers the circle.
   const w=photo.width*scale,h=photo.height*scale

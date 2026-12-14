@@ -5,9 +5,9 @@ export const config = {
   maxFrame:0.15, // Drop long stalls so the player can react.
   x:98, startY:347, bob:8, bobRate:3,
   gravity:1120, thrust:345, maxFall:510,
-  speed:137, maxSpeed:202, // pixels per second
+  speed:176, maxSpeed:268, // pixels per second
   gap:235, minGap:167, // opening height
-  capScore:85, // Linear ramp. Higher means a gentler game.
+  capScore:60, // Linear ramp. Higher means a gentler game.
   firstX:435, spacing:268, // One pair and one bean per interval.
   minCenter:190, maxCenter:485, maxJump:96, // limit adjacent height changes
   beanOffset:22, goldChance:0.105, regular:2, golden:5, clear:1,

@@ -3,7 +3,7 @@ import {el,show} from './ui/dom'
 import {board} from './ui/board'
 import {read,save,record} from './storage/local'
 import {active,portrait,initFaces} from './faces/picker'
-import {unlock,fart} from './audio/sound'
+import {unlock,fart,music} from './audio/sound'
 import {config as c} from './game/config'
 import {newRun,flap,tick,difficulty} from './game/logic'
 import {drawHome,drawRun,resetEffects,burst,reward} from './render/frame'
@@ -24,6 +24,24 @@ const debug=new URLSearchParams(location.search).get('debug')==='1'
 const god=el<HTMLInputElement>('god')
 const points=el('points')
 let muted=read('mute')==='1'
+let musicOn=read('music')!=='0'
+const musicButton=document.createElement('button')
+musicButton.className='round'
+musicButton.style.cssText='position:absolute;left:14cqw;pointer-events:auto'
+el('hud').append(musicButton)
+function musicIcon(){
+  musicButton.setAttribute('aria-label',musicOn?'Turn music off':'Turn music on')
+  musicButton.setAttribute('aria-pressed',String(musicOn))
+  musicButton.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 17V6L20 3V14M9 9L20 6"/><g fill="#222050"><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="14" rx="3" ry="2.5"/></g>'+(musicOn?'':'<path stroke="#ef3856" d="M3 3L21 21"/>')+'</svg>'
+}
+musicButton.onclick=()=>{
+  musicOn=!musicOn
+  save('music',musicOn?'1':'0')
+  unlock(muted)
+  musicIcon()
+  musicButton.blur()
+}
+musicIcon()
 let first=!read('hint')
 let run=newRun()
 let clock=0,squeezeUntil=0,accumulator=0
@@ -34,6 +52,7 @@ let resumeTo:Screen='ready'
 
 function display(next:Screen){
   screen=next
+  if(next!=='flying') music(false)
   for(const id of ['home','ready','paused','picker','leaderboard']) show(id,id===screen)
   const play=next==='ready'||next==='flying'
   show('points',play)
@@ -125,6 +144,7 @@ function frame(now:number){
     requestAnimationFrame(frame)
     return
   }
+  music(screen==='flying'&&musicOn&&!muted)
   accumulator+=Math.min(c.maxFrame,Math.max(0,elapsed))
   while(accumulator>=c.step){
     accumulator-=c.step
