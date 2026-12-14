@@ -79,7 +79,8 @@ function start(){
   first=false
   save('hint','1')
   run=newRun()
-  points.textContent='0'
+  if(debug) run.score=Math.min(59,Math.max(0,Math.floor(Number(new URLSearchParams(location.search).get("score"))||0)))
+  points.textContent=String(run.score)
   resetEffects()
   squeezeUntil=clock=accumulator=0
   display('ready')
@@ -144,7 +145,7 @@ function frame(now:number){
     requestAnimationFrame(frame)
     return
   }
-  music(screen==='flying'&&musicOn&&!muted)
+  music(screen==='flying'&&musicOn&&!muted,run.shower)
   accumulator+=Math.min(c.maxFrame,Math.max(0,elapsed))
   while(accumulator>=c.step){
     accumulator-=c.step
