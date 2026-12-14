@@ -35,7 +35,7 @@ it('caps speed and gap',()=>{
   expect(difficulty(0)).toEqual({speed:c.speed,gap:c.gap})
   expect(difficulty(40).gap).toBeGreaterThan(c.minGap)
   expect(difficulty(40).speed).toBeGreaterThan(c.speed)
-  expect(difficulty(9999)).toEqual({speed:c.maxSpeed,gap:c.minGap})
+  expect(difficulty(c.capScore)).toEqual({speed:c.maxSpeed,gap:c.minGap})
 })
 it('keeps spawning and limits height changes',()=>{
   const r=newRun(()=>0)
@@ -49,4 +49,36 @@ it('keeps spawning and limits height changes',()=>{
   }
   expect(r.score).toBeGreaterThan(10)
   expect(r.dead).toBe(false)
+})
+
+it('ramps for 50 points every 150 and stays bounded',()=>{
+  for(const start of [150,300,450,600]){
+    expect(difficulty(start).speed).toBe(difficulty(start-1).speed)
+    expect(difficulty(start+25).speed).toBeGreaterThan(difficulty(start).speed)
+    expect(difficulty(start+50).speed).toBeGreaterThan(difficulty(start+25).speed)
+    expect(difficulty(start+51).speed).toBeCloseTo(difficulty(start+50).speed)
+  }
+  expect(difficulty(99999).speed).toBeLessThan(375)
+})
+it.each([58,59])('requires exactly 60 dodges after crossing from %i',score=>{
+  const r=level()
+  r.score=score
+  tick(r)
+  expect(r.shower).toBe(true)
+  expect(r.gates).toHaveLength(0)
+  for(let i=0;i<8000&&r.shower;i++) tick(r,true,()=>.5)
+  expect(r.score).toBe(score+2+60)
+  expect(r.drops).toHaveLength(0)
+  expect(r.gates).toHaveLength(1)
+  tick(r,true)
+  expect(r.shower).toBe(false)
+})
+it('hits a drop before giving dodge credit',()=>{
+  const r=level()
+  r.shower=true
+  r.gates=[]
+  r.drops=[{x:c.x,y:r.y,vx:-150,vy:180,passed:false}]
+  tick(r)
+  expect(r.dead).toBe(true)
+  expect(r.score).toBe(0)
 })

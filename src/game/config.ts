@@ -8,6 +8,10 @@ export const config = {
   speed:176, maxSpeed:268, // pixels per second
   gap:235, minGap:167, // opening height
   capScore:60, // Linear ramp. Higher means a gentler game.
+  rampEvery:150, rampLength:50, rampGain:32, rampDecay:.7, // smaller boosts approach a safe limit
+  showerAt:60, showerCount:60, dropRadius:17, dropInterval:.76,
+  flightTime:1.25, aimSpread:115, minAim:70, maxAim:640,
+  soundCooldown:.32, // seconds between ordinary sounds, never limits flaps
   firstX:435, spacing:268, // One pair and one bean per interval.
   minCenter:190, maxCenter:485, maxJump:96, // limit adjacent height changes
   beanOffset:22, goldChance:0.105, regular:2, golden:5, clear:1,
