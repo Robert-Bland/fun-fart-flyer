@@ -1,0 +1,19 @@
+// Coordinates are logical pixels. Times are seconds. Positive Y points down.
+export const config = {
+  width:390, height:760, floor:708,
+  step:1/120, // Two simulation ticks per frame at 60 Hz.
+  maxFrame:0.15, // Drop long stalls so the player can react.
+  x:98, startY:347, bob:8, bobRate:3,
+  gravity:1120, thrust:345, maxFall:510,
+  speed:137, maxSpeed:202, // pixels per second
+  gap:235, minGap:167, // opening height
+  capScore:85, // Linear ramp. Higher means a gentler game.
+  firstX:435, spacing:268, // One pair and one bean per interval.
+  minCenter:190, maxCenter:485, maxJump:96, // limit adjacent height changes
+  beanOffset:22, goldChance:0.105, regular:2, golden:5, clear:1,
+  // Collision radii and insets leave room for near misses.
+  head:21, body:13, bodyX:-20, bodyY:8, headX:9,
+  paperHalf:29, rollHalf:36, rollHeight:48, jetHalf:23,
+  toiletHalf:40, toiletHeight:82, inset:4, pickup:41,
+  squeeze:0.5, puffCount:10, puffTime:0.62
+}
