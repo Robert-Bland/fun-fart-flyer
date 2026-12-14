@@ -35,12 +35,16 @@ export function fart(long=false){
   const hz=context.sampleRate
   const buffer=context.createBuffer(1,Math.ceil(length*hz),hz)
   const data=buffer.getChannelData(0)
-  let phase=0,noise=0,bubble=0
+  let phase=0,noise=0,bubble=0,bass=0
   for(let i=0;i<data.length;i++){
     const t=i/hz,u=t/length
     noise=noise*.83+.17*(Math.random()*2-1)
     const f=pitch+slide*u+wobble*Math.sin(2*Math.PI*rate*t)+noise*28
-    phase+=Math.max(23,f)/hz
+    phase+=Math.max(25,f*.87)/hz
+    // Reinforce the low end without losing the pulse on a small phone speaker.
+    bass+=(Math.max(48,Math.min(86,43+f*.36))+43*Math.exp(-t*32))/hz
+    const angle=bass*2*Math.PI
+    const body=.42*Math.sin(angle)+.21*Math.sin(2*angle)+.14*Math.sin(3*angle)
     // Brief, uneven bursts of air between vibrating lips.
     const pulse=Math.sin(phase*Math.PI*2)
     const buzz=Math.tanh(3*pulse)+.45*Math.sin(phase*4*Math.PI)
@@ -53,7 +57,8 @@ export function fart(long=false){
     bubble+=(88+155*Math.exp(-cycle*5))/hz
     const pop=Math.sin(bubble*2*Math.PI)*Math.exp(-cycle*4)
     const sputter=wet ? .5+.5*Math.cos(cycle*Math.PI*2) : 1
-    data[i]=envelope*(rasp*(.25+.75*Math.max(0,pulse))*sputter+(wet?.43*pop:0))
+    const texture=rasp*(.25+.75*Math.max(0,pulse))*sputter+(wet ? .43*pop : 0)
+    data[i]=.91*envelope*Math.tanh(body+.88*texture)
   }
   const source=context.createBufferSource()
   source.buffer=buffer
@@ -86,23 +91,49 @@ function note(ctx:AudioContext,bus:GainNode,start:number,key:number,duration:num
 }
 let turbo=false
 function beatDrop(ctx:AudioContext,bus:GainNode,time:number,i:number,root:number){
-  // Original double-time break with sliding kick, syncopated bass and ticking hats.
-  if([0,3,5].includes(i)){
+  // Four-on-the-floor kick. The rolling bass answers in the spaces between kicks.
+  if(i%4===0){
     const kick=ctx.createOscillator()
     const gain=ctx.createGain()
-    kick.frequency.setValueAtTime(158,time)
-    kick.frequency.exponentialRampToValueAtTime(46,time+.11)
-    gain.gain.setValueAtTime(.22,time)
-    gain.gain.exponentialRampToValueAtTime(.001,time+.19)
+    kick.frequency.setValueAtTime(190,time)
+    kick.frequency.exponentialRampToValueAtTime(53,time+.055)
+    kick.frequency.exponentialRampToValueAtTime(41,time+.26)
+    gain.gain.setValueAtTime(.4,time)
+    gain.gain.exponentialRampToValueAtTime(.002,time+.32)
     kick.connect(gain).connect(bus)
     kick.start(time)
-    kick.stop(time+.19)
-    note(ctx,bus,time,root-24+(i===5?7:0),.24,.15,'triangle')
+    kick.stop(time+.32)
+    note(ctx,bus,time,47,.16,.12,'triangle')
+  }else{
+    const key=root-24+(i===15?7:i===7?12:0)
+    const accent=i%4===2
+    note(ctx,bus,time,key,.21,accent ? .27 : .15,'sine')
+    note(ctx,bus,time,key+12,.15,accent ? .11 : .055,'triangle')
   }
-  note(ctx,bus,time,99,.032,.018,'square')
-  if(i===7) note(ctx,bus,time+.06,103,.028,.012,'square')
-  if(i%4===2) note(ctx,bus,time,51,.09,.054,'sawtooth')
-  note(ctx,bus,time,root+[0,7,12,3,15,12,7,10][i],.14,.043,'square')
+  // Filtered noise for crisp hats and paired claps on beats two and four.
+  const clap=i%8===4
+  const duration=clap ? .125 : i%4===2 ? .085 : .028
+  const buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate)
+  const data=buf.getChannelData(0)
+  let prev=0
+  for(let j=0;j<data.length;j++){
+    const noise=Math.random()*2-1
+    const t=j/ctx.sampleRate
+    const envelope=Math.exp(-5*t/duration)
+    const echo=clap&&t>.016 ? Math.exp(-65*(t-.016)) : 0
+    data[j]=clap ? noise*.12*(envelope+echo) : (noise-prev)*.048*envelope
+    prev=noise
+  }
+  const drum=ctx.createBufferSource()
+  drum.buffer=buf
+  drum.connect(bus)
+  drum.start(time)
+  const riff=[0,7,12,3,15,12,7,10]
+  if(i%2===0||i>=13){
+    const key=root+riff[i%8]
+    note(ctx,bus,time,key,.16,.037,'square')
+    if(i%4===2) note(ctx,bus,time,key+7,.18,.026,'sawtooth')
+  }
 }
 export function music(enabled:boolean,shower=false){
   if(!context) return
@@ -131,9 +162,9 @@ export function music(enabled:boolean,shower=false){
     const i=beat%8
     const root=bar[0]
     if(shower){
-      beatDrop(context,musicBus,nextNote,i,[62,58,65,60][Math.floor(beat/8)%4])
-      nextNote+=30/248
-      beat=(beat+1)%32
+      beatDrop(context,musicBus,nextNote,beat%16,[62,58,65,60][Math.floor(beat/16)%4])
+      nextNote+=15/140 // sixteenth notes at 140 BPM
+      beat=(beat+1)%64
       continue
     }
     if(i%4===0) note(context,musicBus,nextNote,root-24+(i===4?7:0),.39,.18,'triangle')
