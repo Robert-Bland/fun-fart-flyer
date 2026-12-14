@@ -30,7 +30,7 @@ function drawTitle(p:Pen){
   p.restore()
 }
 export function drawHome(p:Pen,t:number,photo:HTMLImageElement|null){
-  drawSky(p,0)
+  drawSky(p,0,t)
   drawGround(p,0)
   drawTitle(p)
   const y=348+Math.sin(t*3)*7
@@ -61,7 +61,7 @@ export function reward(award:Award,t:number){
   rewards.push({...award,born:t})
 }
 export function drawRun(p:Pen,run:Run,t:number,photo:HTMLImageElement|null,strain:boolean,debug:boolean){
-  drawSky(p,run.distance)
+  drawSky(p,run.distance,t)
   for(const g of run.gates){
     drawPaper(p,g,t)
     drawToilet(p,g.x)
