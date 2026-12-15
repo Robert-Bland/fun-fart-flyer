@@ -1,3 +1,4 @@
+import {initWardrobe,openWardrobe,trackUnlock,unlockMessage} from './ui/wardrobe'
 import './ui/style.css'
 import {el,show} from './ui/dom'
 import {board} from './ui/board'
@@ -46,15 +47,16 @@ let first=!read('hint')
 let run=newRun()
 let clock=0,squeezeUntil=0,accumulator=0
 let previous=performance.now(),fps=60
-type Screen='home'|'ready'|'flying'|'paused'|'picker'|'leaderboard'
+type Screen='home'|'ready'|'flying'|'paused'|'picker'|'wardrobe'|'leaderboard'
 let screen:Screen='home'
 let resumeTo:Screen='ready'
 
 function display(next:Screen){
   screen=next
   if(next!=='flying') music(false)
-  for(const id of ['home','ready','paused','picker','leaderboard']) show(id,id===screen)
+  for(const id of ['home','ready','paused','picker','wardrobe','leaderboard']) show(id,id===screen)
   const play=next==='ready'||next==='flying'
+  show('outfits',next==='home')
   show('points',play)
   show('pause',play)
   show('hud',play||next==='home')
@@ -83,6 +85,7 @@ function start(){
   points.textContent=String(run.score)
   resetEffects()
   squeezeUntil=clock=accumulator=0
+  unlockMessage(true)
   display('ready')
 }
 function action(){
@@ -111,8 +114,12 @@ function finish(){
   display('leaderboard')
   if(debug) return board(run.score,'Practice • scores off')
   const result=record(active?.name??'Player',run.score)
-  board(run.score,(result.high?'★ NEW HIGH SCORE! ★ ':'')+(result.saved?'':'Session only'))
+  board(run.score,unlockMessage(false)+(result.high?'★ NEW HIGH SCORE! ★ ':'')+(result.saved?'':'Session only'))
 }
+initWardrobe(()=>{
+  display('wardrobe')
+  openWardrobe()
+},()=>display('home'))
 el('pause').onclick=pause
 el('resume').onclick=resume
 el('faces').onclick=()=>display('picker')
@@ -141,7 +148,7 @@ function frame(now:number){
   const elapsed=(now-previous)/1000
   previous=now
   if(elapsed>0) fps=.94*fps+.06/elapsed
-  if(screen==='paused'||screen==='leaderboard'||screen==='picker'){
+  if(screen==='paused'||screen==='leaderboard'||screen==='picker'||screen==='wardrobe'){
     requestAnimationFrame(frame)
     return
   }
@@ -153,6 +160,7 @@ function frame(now:number){
     if(screen==='ready') run.y=c.startY+Math.sin(clock*c.bobRate)*c.bob
     if(screen!=='flying') continue
     for(const a of tick(run,debug&&god.checked)){
+      trackUnlock(run.score,debug)
       reward(a,clock)
       points.textContent=String(run.score)
       if(a.gold) fart(true)
