@@ -2,7 +2,7 @@ import {config as c} from './config'
 
 export type Gate = {x:number, center:number, gap:number, gold:boolean, offset:number, taken:boolean, passed:boolean}
 type Drop={x:number,y:number,vx:number,vy:number,passed:boolean}
-export type Run = {drops:Drop[],nextShower:number,showerNumber:number,shower:boolean,dodged:number,nextDrop:number,y:number, vy:number, score:number, distance:number, gates:Gate[], dead:boolean}
+export type Run = {drops:Drop[],nextShower:number,showerGoal:number,showerNumber:number,shower:boolean,dodged:number,nextDrop:number,y:number, vy:number, score:number, distance:number, gates:Gate[], dead:boolean}
 export type Box = {x:number,y:number,w:number,h:number}
 export function difficulty(score:number) {
   const fraction = Math.min(1, Math.max(0, score / c.capScore))
@@ -24,7 +24,7 @@ function spawn(x:number, previous:number, score:number, random:()=>number):Gate 
     taken:false,passed:false}
 }
 export function newRun(random=Math.random):Run {
-  return {drops:[],nextShower:c.showerAt,showerNumber:0,shower:false,dodged:0,nextDrop:0,y:c.startY,vy:0,score:0,distance:0,dead:false,gates:[spawn(c.firstX,c.startY,0,random)]}
+  return {drops:[],nextShower:c.showerAt,showerGoal:c.firstShower,showerNumber:0,shower:false,dodged:0,nextDrop:0,y:c.startY,vy:0,score:0,distance:0,dead:false,gates:[spawn(c.firstX,c.startY,0,random)]}
 }
 export function flap(run:Run) {
   // Reset velocity so even a late rescue gets a full jump.
@@ -62,7 +62,7 @@ export function collision(run:Run) {
 export type Award={points:number,x:number,y:number,gold:boolean}
 function advanceShower(run:Run,random:()=>number){
   run.nextDrop-=c.step
-  if(run.nextDrop<=0 && run.dodged+run.drops.filter(d=>!d.passed).length<c.showerCount){
+  if(run.nextDrop<=0 && run.dodged+run.drops.filter(d=>!d.passed).length<run.showerGoal){
     // Lock the target at launch. Nothing tracks the player after leaving the sky.
     const x=c.width-90*random()
     const y=-24
@@ -87,7 +87,7 @@ function countDodges(run:Run,awards:Award[],random:()=>number){
     }
   }
   run.drops=run.drops.filter(d=>d.x>-30 && d.y<c.floor+30)
-  if(run.dodged===c.showerCount){
+  if(run.dodged===run.showerGoal){
     run.shower=false
     // Anchor each draw to its score block to prevent drift and back-to-back showers.
     const centerScore=c.showerAt+run.showerNumber*c.showerEvery
@@ -132,6 +132,11 @@ export function tick(run:Run,invincible=false,random=Math.random):Award[] {
   if(run.score>=run.nextShower){
     run.dodged=0
     run.nextDrop=0
+    // Roll once on entry so the score counter and the last spawn agree.
+    if(run.showerNumber>0){
+      const choices=c.maxShower-c.minShower+1
+      run.showerGoal=c.minShower+Math.min(choices-1,Math.floor(random()*choices))
+    }
     run.showerNumber++
     run.shower=true
     run.gates=[]
