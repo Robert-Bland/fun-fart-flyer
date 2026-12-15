@@ -5,7 +5,9 @@ const voices=[
   [42,.43,-13,8,.32,8],[33,.29,19,6,.19,12],[59,.48,-32,12,.3,7],
   [38,.56,4,10,.39,5],[49,.21,-18,8,.23,18],[63,.37,-25,18,.23,10],
   [93,.26,-49,12,.17,11],[72,.4,31,26,.15,7],[117,.2,-68,19,.1,14],
-  [48,.31,-14,19,.38,15],[65,.4,-28,23,.29,9],[39,.29,24,14,.36,19]
+  [48,.31,-14,19,.38,15],[65,.4,-28,23,.29,9],[39,.29,24,14,.36,19],
+  // Squelch, balloon squeak and the three-note Tuba Toot.
+  [51,.49,-18,21,.43,13],[125,.24,35,9,.08,14],[64,.51,-11,6,.14,8]
 ]
 const big=[72,1.18,-38,17,.24,6]
 let context:AudioContext|undefined
@@ -35,6 +37,8 @@ export function fart(long=false){
   const hz=context.sampleRate
   const buffer=context.createBuffer(1,Math.ceil(length*hz),hz)
   const data=buffer.getChannelData(0)
+  const voice=long ? -1 : last
+  let special=0
   let phase=0,noise=0,bubble=0,bass=0
   for(let i=0;i<data.length;i++){
     const t=i/hz,u=t/length
@@ -58,7 +62,24 @@ export function fart(long=false){
     const pop=Math.sin(bubble*2*Math.PI)*Math.exp(-cycle*4)
     const sputter=wet ? .5+.5*Math.cos(cycle*Math.PI*2) : 1
     const texture=rasp*(.25+.75*Math.max(0,pulse))*sputter+(wet ? .43*pop : 0)
-    data[i]=.91*envelope*Math.tanh(body+.88*texture)
+    let sample=body+.88*texture
+    if(voice===12){
+      // A sticky gulp followed by a spray of short, downward-pitched pops.
+      const gulp=(t*9+13*t*t)%1
+      special+=(68+285*Math.exp(-gulp*6))/hz
+      const wetPop=Math.sin(special*2*Math.PI)*Math.exp(-gulp*3)
+      sample=body*.78+texture*.72+wetPop*1.45+noise*(1-gulp)*1.4
+    }else if(voice===13){
+      // Keep this lower than the old piercing squeakers.
+      special+=(149+139*Math.sin(Math.PI*u)+14*Math.sin(65*t))/hz
+      sample=.43*body+.26*texture+.54*Math.sin(2*Math.PI*special)
+    }else if(voice===14){
+      const syllable=Math.min(2,Math.floor(u*3))
+      special+=[110,87,65][syllable]/hz
+      const horn=Math.sin(2*Math.PI*special)+.45*Math.sin(4*Math.PI*special)
+      sample=(.65*body+.68*horn+.55*texture)*Math.sin(Math.PI*(u*3%1))
+    }
+    data[i]=.91*envelope*Math.tanh(sample)
   }
   const source=context.createBufferSource()
   source.buffer=buffer
