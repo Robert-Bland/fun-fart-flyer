@@ -1,6 +1,6 @@
 import {type Pen,oval,box,stroke,shape,star,ink} from './paint'
 
-export function drawFace(p:Pen,photo:HTMLImageElement|null,strain:boolean){
+export function drawFace(p:Pen,photo:HTMLImageElement|null,strain:boolean,expression=0,blink=false){
   p.save()
   oval(p,0,0,22,22,'#ffb067')
   p.clip()
@@ -18,17 +18,34 @@ export function drawFace(p:Pen,photo:HTMLImageElement|null,strain:boolean){
       blush.addColorStop(1,'#ff343400')
       p.fillStyle=blush
       p.fillRect(5,-3,18,18)
-      stroke(p,'M4 1 L14 -3 M4 1 L13 3','white',4.5)
-      stroke(p,'M4 1 L14 -3 M4 1 L13 3',ink,2.5)
-      stroke(p,'M4 -5 L15 -10',ink,4)
+      const eye=['M4 1 L14 -3 M4 1 L13 3','M4 1 Q9 6 15 -1',
+        'M4 2 Q9 -5 15 2','M5 -3 L14 3 M14 -3 L5 3'][expression]
+      stroke(p,eye,'white',4.7)
+      stroke(p,eye,ink,2.6)
+      stroke(p,expression===1?'M4 -8 Q11 -13 15 -6':'M4 -5 L15 -10',ink,3.5)
       p.restore()
     }
+    if(expression===1){
+      oval(p,0,11,6,7,ink,1.5,'#fff9de')
+      oval(p,0,14,3.7,2.1,'#ff7295')
+    }else if(expression===2){
+      shape(p,'M-11 6 Q0 9 11 6 Q9 16 0 17 Q-9 16 -11 6',ink,2)
+      stroke(p,'M-8 8 Q0 10 8 8','white',2.3)
+      oval(p,1,15,5,3,'#ff708a')
+    }else if(expression===3){
+      stroke(p,'M-10 12 Q-6 6 -2 11 T5 11 T11 10','white',5)
+      stroke(p,'M-10 12 Q-6 6 -2 11 T5 11 T11 10',ink,2.7)
+    }else{
     shape(p,'M-11 14 Q-10 5 0 6 Q11 5 11 14 Q1 12 -11 14','white',2)
     stroke(p,'M-9 10 H9 M-4 7 V13 M3 7 V13',ink,.9)
+    }
   }else if(!photo){
     for(const x of [-7,11]){
-      oval(p,x,-2,3.2,5,ink)
-      oval(p,x+1,-4,1.2,1.6,'white')
+      if(blink) oval(p,x,-2,4,1.2,ink)
+      else{
+        oval(p,x,-2,3.2,5,ink)
+        oval(p,x+1,-4,1.2,1.6,'white')
+      }
       oval(p,x,6,4,2,'#ff886f')
     }
     shape(p,'M-6 6 Q3 9 11 4 Q10 16 3 16 Q-4 15 -6 6',ink,1.5)
@@ -37,33 +54,46 @@ export function drawFace(p:Pen,photo:HTMLImageElement|null,strain:boolean){
   }
   p.restore()
 }
-export function drawFlyer(p:Pen,x:number,y:number,s:number,t:number,angle:number,photo:HTMLImageElement|null,strain:boolean){
+export function drawFlyer(p:Pen,x:number,y:number,s:number,t:number,angle:number,photo:HTMLImageElement|null,strain:boolean,expression=0){
   p.save()
   p.translate(x,y+(strain?Math.sin(t*85)*1.6:0))
   p.scale(s,s)
-  p.rotate(angle)
+  p.rotate(angle+.035*Math.sin(t*5))
   p.save()
   p.translate(-13,-4)
-  p.rotate(Math.sin(t*7)*.12)
+  p.rotate(Math.sin(t*9)*(strain ? .24 : .15))
   shape(p,'M0 3 C-12 -14 -30 6 -46 -11 L-38 3 L-49 9 Q-28 20 0 11Z','#ff4855',3)
   stroke(p,'M-37 -3 Q-31 1 -19 -1','#ff9c76',3)
   p.restore()
+  p.save()
+  p.translate(-18,10)
+  p.rotate(Math.sin(t*10)*.21+(strain ? .17 : 0))
+  p.translate(18,-10)
   box(p,-40,9,27,12,6,'#5534bc',2.7)
   box(p,-45,6,13,17,5,'#ff5360',2.7)
+  p.restore()
   oval(p,-14,9,20,15,'#00c6c4',3)
   stroke(p,'M-23 0 L-28 17','#ffdf38',5)
+  p.save()
+  p.translate(0,Math.sin(t*7)*2)
   box(p,5,9,33,12,6,'#2ddcc5',3)
   box(p,28,5,15,17,6,'#ff6856',3)
-  oval(p,9,-1,29,30,'#fc465b',3.3)
+  p.restore()
+  p.save()
+  p.translate(0,Math.sin(t*5)*1.3)
+  oval(p,9,-1,28,28.5,'#fc465b',3.3)
   shape(p,'M-16 -11 Q-6 -36 20 -25 Q4 -27 -7 -10Z','#ff9d77')
   stroke(p,'M-10 -15 Q-5 -23 5 -25','#fff2c7',3)
-  oval(p,11,0,24,24,'#ffe848',2)
+  oval(p,11,0,25.5,25.5,'#ffe848',2)
   p.save()
   p.translate(11,0)
-  drawFace(p,photo,strain)
+  p.scale(1.09,1.09)
+  drawFace(p,photo,strain,expression,t%3.1<.12)
   p.restore()
-  oval(p,-15,1,8,9,'#ffc026',2.5)
-  star(p,-15,1,6)
+  oval(p,-16,1,6.5,7.5,'#ffc026',2.5)
+  star(p,-16,1,5)
+  p.restore()
+  p.translate(0,Math.sin(t*8)*2)
   box(p,-26,14,23,10,5,'#51e5d2',2.4)
   oval(p,-25,20,8,7,'#ff5963',2.4)
   p.restore()

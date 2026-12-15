@@ -89,26 +89,49 @@ function note(ctx:AudioContext,bus:GainNode,start:number,key:number,duration:num
   osc.start(start)
   osc.stop(start+duration)
 }
+// A short octave layer gives the bass definition on small speakers.
+// The fundamental sustains underneath instead of disappearing after the attack.
+function bass(ctx:AudioContext,bus:GainNode,time:number,key:number,length:number,level:number){
+  const osc=ctx.createOscillator()
+  const amp=ctx.createGain()
+  const hz=440*2**((key-69)/12)
+  osc.frequency.setValueAtTime(hz*1.07,time)
+  osc.frequency.exponentialRampToValueAtTime(hz,time+.035)
+  amp.gain.setValueAtTime(0,time)
+  amp.gain.linearRampToValueAtTime(level,time+.012)
+  amp.gain.linearRampToValueAtTime(level*.64,time+length*.58)
+  amp.gain.exponentialRampToValueAtTime(.0001,time+length)
+  osc.connect(amp).connect(bus)
+  osc.start(time)
+  osc.stop(time+length)
+  note(ctx,bus,time,key+12,length*1.15,level*.52,'triangle')
+  note(ctx,bus,time,key+19,length*.65,level*.18,'triangle')
+}
+function kickDrum(ctx:AudioContext,bus:GainNode,time:number,level:number){
+  const kick=ctx.createOscillator()
+  const gain=ctx.createGain()
+  kick.frequency.setValueAtTime(190,time)
+  kick.frequency.exponentialRampToValueAtTime(60,time+.045)
+  kick.frequency.exponentialRampToValueAtTime(43,time+.24)
+  gain.gain.setValueAtTime(level,time)
+  gain.gain.exponentialRampToValueAtTime(level*.45,time+.08)
+  gain.gain.exponentialRampToValueAtTime(.001,time+.3)
+  kick.connect(gain).connect(bus)
+  kick.start(time)
+  kick.stop(time+.3)
+  note(ctx,bus,time,47,.18,level*.35,'triangle')
+}
 let turbo=false
 function beatDrop(ctx:AudioContext,bus:GainNode,time:number,i:number,root:number){
   // Four-on-the-floor kick. The rolling bass answers in the spaces between kicks.
   if(i%4===0){
-    const kick=ctx.createOscillator()
-    const gain=ctx.createGain()
-    kick.frequency.setValueAtTime(190,time)
-    kick.frequency.exponentialRampToValueAtTime(53,time+.055)
-    kick.frequency.exponentialRampToValueAtTime(41,time+.26)
-    gain.gain.setValueAtTime(.4,time)
-    gain.gain.exponentialRampToValueAtTime(.002,time+.32)
-    kick.connect(gain).connect(bus)
-    kick.start(time)
-    kick.stop(time+.32)
-    note(ctx,bus,time,47,.16,.12,'triangle')
+    kickDrum(ctx,bus,time,.47)
+    if(i===12&&beat>=48) kickDrum(ctx,bus,time+.315,.22)
   }else{
     const key=root-24+(i===15?7:i===7?12:0)
     const accent=i%4===2
-    note(ctx,bus,time,key,.21,accent ? .27 : .15,'sine')
-    note(ctx,bus,time,key+12,.15,accent ? .11 : .055,'triangle')
+    bass(ctx,bus,time,key,accent ? .15 : .103,accent ? .32 : .21)
+    if(accent) note(ctx,bus,time,key+24,.1,.033,'sawtooth')
   }
   // Filtered noise for crisp hats and paired claps on beats two and four.
   const clap=i%8===4
@@ -167,8 +190,13 @@ export function music(enabled:boolean,shower=false){
       beat=(beat+1)%64
       continue
     }
-    if(i%4===0) note(context,musicBus,nextNote,root-24+(i===4?7:0),.39,.18,'triangle')
+    // Leave the swinging melody in place and answer it with a syncopated bass line.
+    if(i%2===0) kickDrum(context,musicBus,nextNote,i%4===0 ? .34 : .2)
+    if(i%4===0) bass(context,musicBus,nextNote+.048,root-24+(i===4?7:0),.32,.235)
+    if(i===3||i===7) bass(context,musicBus,nextNote,root-24+(i===3?7:12),.155,.18)
+    if(i%2===1) note(context,musicBus,nextNote,91,.043,.012,'square')
     if(i%4===2){
+      note(context,musicBus,nextNote,54,.094,.055,'triangle')
       for(const interval of [0,4,7]) note(context,musicBus,nextNote,root+interval,.16,.035,'triangle')
     }
     if(bar[i+1]) note(context,musicBus,nextNote,bar[i+1],.21,.066,'sine')

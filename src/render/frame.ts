@@ -45,6 +45,7 @@ export function drawHome(p:Pen,t:number,photo:HTMLImageElement|null){
 }
 
 type Puff={x:number,y:number,vx:number,vy:number,r:number,born:number}
+let expression=0
 let puffs:Puff[]=[]
 let rewards:(Award & {born:number})[]=[]
 export function resetEffects(){
@@ -52,6 +53,8 @@ export function resetEffects(){
   rewards=[]
 }
 export function burst(y:number,t:number){
+  // Choose a different expression on each tap, even during rapid flaps.
+  expression=(expression+1+Math.floor(Math.random()*3))%4
   for(let i=0;i<c.puffCount;i++){
     puffs.push({x:c.x-31,y:y+16,vx:-40-Math.random()*112,vy:40+Math.random()*119,
       r:4+Math.random()*10,born:t})
@@ -96,7 +99,7 @@ function drawShower(p:Pen,run:Run,t:number){
     p.stroke()
   }
   label(p,'POOP SHOWER',195,87,20,'#fff087',4)
-  label(p,run.dodged+' / '+c.showerCount,195,110,17,'white',4)
+  label(p,run.dodged+' / '+run.showerGoal,195,110,17,'white',4)
   for(const drop of run.drops) drawPoop(p,drop,t)
 }
 export function drawRun(p:Pen,run:Run,t:number,photo:HTMLImageElement|null,strain:boolean,debug:boolean){
@@ -114,7 +117,7 @@ export function drawRun(p:Pen,run:Run,t:number,photo:HTMLImageElement|null,strai
     const dt=t-f.born
     drawPuff(p,f.x+dt*f.vx,f.y+dt*f.vy,f.r*(.6+dt),1-dt/c.puffTime)
   }
-  drawFlyer(p,c.x,run.y,1,t,Math.max(-.27,Math.min(.35,run.vy*.0008)),photo,strain)
+  drawFlyer(p,c.x,run.y,1,t,Math.max(-.27,Math.min(.35,run.vy*.0008)),photo,strain,expression)
   rewards=rewards.filter(a=>t-a.born<.65)
   for(const a of rewards) label(p,'+'+a.points,a.x,a.y-38-(t-a.born)*80,24,a.gold?'#ffef3d':'white')
   if(!debug) return
