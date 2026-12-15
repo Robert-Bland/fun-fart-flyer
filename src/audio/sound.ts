@@ -6,8 +6,8 @@ const voices=[
   [38,.56,4,10,.39,5],[49,.21,-18,8,.23,18],[63,.37,-25,18,.23,10],
   [93,.26,-49,12,.17,11],[72,.4,31,26,.15,7],[117,.2,-68,19,.1,14],
   [48,.31,-14,19,.38,15],[65,.4,-28,23,.29,9],[39,.29,24,14,.36,19],
-  // Squelch, balloon squeak and the three-note Tuba Toot.
-  [51,.49,-18,21,.43,13],[125,.24,35,9,.08,14],[64,.51,-11,6,.14,8]
+  // Short dry rip, two-part splutter, and a loose flutter that runs out of air.
+  [94,.225,-49,9,.42,13],[66,.39,-22,14,.58,8],[77,.52,-47,11,.49,6]
 ]
 const big=[72,1.18,-38,17,.24,6]
 let context:AudioContext|undefined
@@ -28,17 +28,54 @@ export function unlock(muted:boolean){
   master.gain.value=muted?0:.65
   if(context.state!=='running') void context.resume().catch(()=>{})
 }
+// Model individual irregular puffs of air. The moving opening gates the
+// turbulence, without the synthesized bass or pitched layers of the other voices.
+function flutter(data:Float32Array,hz:number,index:number){
+  const [pitch,,slide,wobble,air,rate]=voices[index]
+  let phase=0,jitter=1,pressure=1,opening=.4
+  let breath=0,smooth=0,average=0
+  const cutoff=index===12?1650:index===13?1260:930
+  const filter=1-Math.exp(-2*Math.PI*cutoff/hz)
+  for(let i=0;i<data.length;i++){
+    const t=i/hz,u=i/data.length
+    const speed=pitch+slide*u+wobble*Math.sin(2*Math.PI*rate*t)
+    phase+=Math.max(24,speed*jitter)/hz
+    if(phase>=1){
+      phase-=1
+      jitter=.78+.44*Math.random()
+      pressure=.6+.4*Math.random()
+      opening=.25+.29*Math.random()
+    }
+    const puff=Math.max(0,Math.min(1,phase*36,(opening-phase)*9))
+    const noise=Math.random()*2-1
+    breath+=(noise-breath)*filter
+    const rush=puff*pressure*(.88+air*breath*3.6)+.15*breath
+    smooth+=(rush-smooth)*filter
+    average+=(smooth-average)*(1-Math.exp(-210/hz))
+    let envelope=Math.min(1,t/.005,(1-u)*7)
+    if(index===13) envelope*=Math.min(1,Math.max(0,(Math.abs(t-.15)-.023)*80))
+    if(index===14) envelope*=Math.pow(1-u,.52)*(.82+.18*Math.sin(44*t))
+    data[i]=.75*envelope*Math.tanh(1.7*(smooth-average))
+  }
+}
 export function fart(long=false){
   if(!context || !master.gain.value) return
   if(!long && context.currentTime<nextSound) return
   nextSound=context.currentTime+(long?big[1]:c.soundCooldown)
   if(!long) last=(last+1+Math.floor(Math.random()*(voices.length-(last<0?0:1))))%voices.length
-  const [pitch,length,slide,wobble,air,rate]=long?big:voices[last]
+  const params=long?big:voices[last]
   const hz=context.sampleRate
-  const buffer=context.createBuffer(1,Math.ceil(length*hz),hz)
+  const buffer=context.createBuffer(1,Math.ceil(params[1]*hz),hz)
   const data=buffer.getChannelData(0)
-  const voice=long ? -1 : last
-  let special=0
+  if(!long && last>=12) flutter(data,hz,last)
+  else classic(data,hz,params,long)
+  const source=context.createBufferSource()
+  source.buffer=buffer
+  source.connect(master)
+  source.start()
+}
+function classic(data:Float32Array,hz:number,params:number[],long:boolean){
+  const [pitch,,slide,wobble,air,rate]=params
   let phase=0,noise=0,bubble=0,bass=0
   for(let i=0;i<data.length;i++){
     const t=i/hz,u=t/length
@@ -62,29 +99,8 @@ export function fart(long=false){
     const pop=Math.sin(bubble*2*Math.PI)*Math.exp(-cycle*4)
     const sputter=wet ? .5+.5*Math.cos(cycle*Math.PI*2) : 1
     const texture=rasp*(.25+.75*Math.max(0,pulse))*sputter+(wet ? .43*pop : 0)
-    let sample=body+.88*texture
-    if(voice===12){
-      // A sticky gulp followed by a spray of short, downward-pitched pops.
-      const gulp=(t*9+13*t*t)%1
-      special+=(68+285*Math.exp(-gulp*6))/hz
-      const wetPop=Math.sin(special*2*Math.PI)*Math.exp(-gulp*3)
-      sample=body*.78+texture*.72+wetPop*1.45+noise*(1-gulp)*1.4
-    }else if(voice===13){
-      // Keep this lower than the old piercing squeakers.
-      special+=(149+139*Math.sin(Math.PI*u)+14*Math.sin(65*t))/hz
-      sample=.43*body+.26*texture+.54*Math.sin(2*Math.PI*special)
-    }else if(voice===14){
-      const syllable=Math.min(2,Math.floor(u*3))
-      special+=[110,87,65][syllable]/hz
-      const horn=Math.sin(2*Math.PI*special)+.45*Math.sin(4*Math.PI*special)
-      sample=(.65*body+.68*horn+.55*texture)*Math.sin(Math.PI*(u*3%1))
-    }
-    data[i]=.91*envelope*Math.tanh(sample)
+    data[i]=.91*envelope*Math.tanh(body+.88*texture)
   }
-  const source=context.createBufferSource()
-  source.buffer=buffer
-  source.connect(master)
-  source.start()
 }
 
 // Eight bars of bouncy bass, offbeat chords and a sliding toy whistle.
