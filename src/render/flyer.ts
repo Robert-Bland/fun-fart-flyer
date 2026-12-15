@@ -1,3 +1,7 @@
+import {colors,drawCape,drawHeadgear} from './outfits'
+import type {Outfit} from '../game/outfits'
+export let worn:Outfit='Hero'
+export function wear(id:Outfit){worn=id}
 import {type Pen,oval,box,stroke,shape,star,ink} from './paint'
 
 export function drawFace(p:Pen,photo:HTMLImageElement|null,strain:boolean,expression=0,blink=false){
@@ -54,7 +58,8 @@ export function drawFace(p:Pen,photo:HTMLImageElement|null,strain:boolean,expres
   }
   p.restore()
 }
-export function drawFlyer(p:Pen,x:number,y:number,s:number,t:number,angle:number,photo:HTMLImageElement|null,strain:boolean,expression=0){
+export function drawFlyer(p:Pen,x:number,y:number,s:number,t:number,angle:number,photo:HTMLImageElement|null,strain:boolean,expression=0,id:Outfit=worn){
+  const [cape,suit,glove,helmet,trim,leggings]=colors[id]
   p.save()
   p.translate(x,y+(strain?Math.sin(t*85)*1.6:0))
   p.scale(s,s)
@@ -62,40 +67,40 @@ export function drawFlyer(p:Pen,x:number,y:number,s:number,t:number,angle:number
   p.save()
   p.translate(-13,-4)
   p.rotate(Math.sin(t*9)*(strain ? .24 : .15))
-  shape(p,'M0 3 C-12 -14 -30 6 -46 -11 L-38 3 L-49 9 Q-28 20 0 11Z','#ff4855',3)
-  stroke(p,'M-37 -3 Q-31 1 -19 -1','#ff9c76',3)
+  drawCape(p,id,cape,t)
   p.restore()
   p.save()
   p.translate(-18,10)
   p.rotate(Math.sin(t*10)*.21+(strain ? .17 : 0))
   p.translate(18,-10)
-  box(p,-40,9,27,12,6,'#5534bc',2.7)
-  box(p,-45,6,13,17,5,'#ff5360',2.7)
+  box(p,-40,9,27,12,6,leggings,2.7)
+  box(p,-45,6,13,17,5,glove,2.7)
   p.restore()
-  oval(p,-14,9,20,15,'#00c6c4',3)
-  stroke(p,'M-23 0 L-28 17','#ffdf38',5)
+  oval(p,-14,9,20,15,suit,3)
+  stroke(p,'M-23 0 L-28 17',trim,5)
   p.save()
   p.translate(0,Math.sin(t*7)*2)
-  box(p,5,9,33,12,6,'#2ddcc5',3)
-  box(p,28,5,15,17,6,'#ff6856',3)
+  box(p,5,9,33,12,6,suit,3)
+  box(p,28,5,15,17,6,glove,3)
   p.restore()
   p.save()
   p.translate(0,Math.sin(t*5)*1.3)
-  oval(p,9,-1,28,28.5,'#fc465b',3.3)
-  shape(p,'M-16 -11 Q-6 -36 20 -25 Q4 -27 -7 -10Z','#ff9d77')
+  oval(p,9,-1,28,28.5,helmet,3.3)
+  shape(p,'M-16 -11 Q-6 -36 20 -25 Q4 -27 -7 -10Z','#ffffff52')
   stroke(p,'M-10 -15 Q-5 -23 5 -25','#fff2c7',3)
-  oval(p,11,0,25.5,25.5,'#ffe848',2)
+  oval(p,11,0,25.5,25.5,trim,2)
   p.save()
   p.translate(11,0)
   p.scale(1.09,1.09)
   drawFace(p,photo,strain,expression,t%3.1<.12)
   p.restore()
-  oval(p,-16,1,6.5,7.5,'#ffc026',2.5)
+  oval(p,-16,1,6.5,7.5,trim,2.5)
   star(p,-16,1,5)
+  drawHeadgear(p,id,t)
   p.restore()
   p.translate(0,Math.sin(t*8)*2)
-  box(p,-26,14,23,10,5,'#51e5d2',2.4)
-  oval(p,-25,20,8,7,'#ff5963',2.4)
+  box(p,-26,14,23,10,5,suit,2.4)
+  oval(p,-25,20,8,7,glove,2.4)
   p.restore()
 }
 export function drawPuff(p:Pen,x:number,y:number,r:number,alpha:number){
