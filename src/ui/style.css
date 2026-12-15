@@ -49,3 +49,15 @@ time{font-size:3.2cqw}
 #debug,#update{position:absolute;bottom:2%;left:4%;background:#222050ed;color:white;font:600 3.4cqw monospace;padding:2cqw;border-radius:3cqw}
 #debug label{display:block}
 #update{bottom:10%;width:92%}
+#outfits{min-height:11cqw;border-radius:8cqw;padding:2cqw 3cqw}
+#wardrobe{padding:4cqw;gap:2.4cqw}
+#wardrobe h1{font-size:7cqw}
+#costumes{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5cqw 1.5cqw}
+#costumes button{min-width:0;display:flex;flex-direction:column;gap:.2cqw;padding:0 0 2cqw;border-radius:3.5cqw;font-size:3.45cqw;background:#e6faff;border-width:.6cqw}
+#costumes button:disabled{opacity:1;background:#eeeaf5;border-color:#7c7999;box-shadow:inset 0 -1cqw #dad5eb,0 .7cqw #7c7999;cursor:default}
+#costumes button:disabled canvas{opacity:.8}
+#costumes button[aria-pressed=true]{background:#a5ffce;box-shadow:inset 0 -1cqw #44d897,0 .8cqw #222050}
+#costumes canvas{width:23cqw;height:16.3cqw}
+#costumes small{font-size:3.1cqw;color:#454370}
+#costumes button:last-child{grid-column:3}
+#costumes .collection{display:grid;place-items:center;font-size:3.4cqw;color:#655797;background:#f7efd9;border:.5cqw dashed #c8b99c;border-radius:4cqw;padding:2cqw}
