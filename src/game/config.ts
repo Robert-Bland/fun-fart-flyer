@@ -10,9 +10,9 @@ export const config = {
   capScore:60, // Linear ramp. Higher means a gentler game.
   rampEvery:150, rampLength:50, rampGain:32, rampDecay:.7, // smaller boosts approach a safe limit
   showerAt:60, firstShower:20, minShower:10, maxShower:50, // inclusive dodge counts
-  dropRadius:17, dropInterval:.90,
+  dropRadius:17, dropInterval:1.125,
   showerEvery:100, showerJitter:15, // after 60, roll once around 160, 260, 360...
-  flightTime:1.25, aimSpread:115, minAim:70, maxAim:640,
+  flightTime:1.5625, aimSpread:115, minAim:70, maxAim:640,
   soundCooldown:.32, // seconds between ordinary sounds, never limits flaps
   firstX:435, spacing:268, // One pair and one bean per interval.
   minCenter:190, maxCenter:485, maxJump:96, // limit adjacent height changes

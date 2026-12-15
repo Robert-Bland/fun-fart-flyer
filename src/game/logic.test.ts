@@ -1,3 +1,4 @@
+import {earned,equipped,outfits} from './outfits'
 import {it,expect} from 'vitest'
 import {config as c} from './config'
 import {newRun,collision,tick,difficulty,flap} from './logic'
@@ -92,7 +93,7 @@ it('randomizes once per block and resets the timer and counter on repeat showers
     expect(r.nextDrop).toBe(0)
     expect(r.dodged).toBe(0)
     const start=r.score
-    for(let i=0;i<7000&&r.shower;i++) tick(r,true,()=>roll)
+    for(let i=0;i<8500&&r.shower;i++) tick(r,true,()=>roll)
     expect(r.showerGoal).toBe(goal)
     expect(r.score).toBe(start+goal)
     expect(r.nextShower).toBe(target)
@@ -103,12 +104,12 @@ it('randomizes once per block and resets the timer and counter on repeat showers
     Object.assign(r.gates[0],{x:c.x,center:r.y,offset:0,gold:true})
   }
 })
-it('spaces drops by about 900 milliseconds',()=>{
+it('spaces drops by 1125 milliseconds',()=>{
   const r=level()
   r.score=58
   tick(r,true)
   tick(r,true)
-  for(let i=0;i<100;i++) tick(r,true)
+  for(let i=0;i<130;i++) tick(r,true)
   expect(r.drops).toHaveLength(1)
   for(let i=0;i<10;i++) tick(r,true)
   expect(r.drops).toHaveLength(2)
@@ -121,7 +122,28 @@ it('keeps the chosen length even when the next random samples change',()=>{
   r.score=158
   tick(r,true,()=>.25)
   expect(r.showerGoal).toBe(20)
-  for(let i=0;i<3000&&r.shower;i++) tick(r,true,()=>.98)
+  for(let i=0;i<3600&&r.shower;i++) tick(r,true,()=>.98)
   expect(r.shower).toBe(false)
   expect(r.score).toBe(180)
+})
+
+it('travels 20 percent slower over the same trajectory',()=>{
+  const r=level()
+  r.score=58
+  tick(r,true)
+  tick(r,true,()=>.5)
+  const d=r.drops[0]
+  expect(d.vx).toBeCloseTo(.8*(c.x-(c.width-45))/1.25)
+  expect(d.vy).toBeCloseTo(.8*(r.y+24)/1.25)
+})
+it('awards each outfit once, including when a golden bean skips the threshold',()=>{
+  expect(outfits.slice(1).map(o=>o.points)).toEqual([10,25,50,80,100,150,200,250,300,350])
+  for(const o of outfits.slice(1)){
+    expect(earned(o.points-1,o.points+4,false)).toEqual([o])
+    expect(earned(o.points,o.points+4,false)).toEqual([])
+    expect(equipped(o.name,o.points-1)).toBe('Hero')
+    expect(equipped(o.name,o.points)).toBe(o.name)
+  }
+  expect(earned(0,400,true)).toEqual([])
+  expect(equipped('missing',400)).toBe('Hero')
 })
